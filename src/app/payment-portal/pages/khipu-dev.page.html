@@ -1,7 +1,23 @@
 <div class="min-h-screen bg-canvas text-ink">
   <header class="bg-night px-4 py-6 text-white sm:px-8">
     <div class="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-4">
-      <img src="/brand/logo-web-large.png" alt="Giras Indómito" class="h-10 w-auto max-w-full dark:brightness-0 dark:invert" />
+      <a
+        routerLink="/"
+        class="flex min-w-0 items-center gap-3"
+        aria-label="Ir al inicio de Giras Indómito"
+      >
+        <img
+          src="/brand/logo-web-large.png"
+          alt="Giras Indómito"
+          width="768"
+          height="391"
+          class="h-9 w-auto object-contain dark:brightness-0 dark:invert"
+        />
+        <span class="hidden min-w-0 leading-tight sm:block">
+          <span class="block text-sm font-semibold">Giras Indómito</span>
+          <span class="block text-[11px] text-white/65">Dale una vuelta a la aventura</span>
+        </span>
+      </a>
       <span class="text-sm text-white/70">Laboratorio de pagos · DEV</span>
     </div>
   </header>
