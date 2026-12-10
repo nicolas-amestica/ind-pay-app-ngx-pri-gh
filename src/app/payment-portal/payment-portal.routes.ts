@@ -21,6 +21,11 @@ export const PAYMENT_PORTAL_ROUTES: Routes = [
       import('./pages/payment-return/payment-return.page').then((m) => m.PaymentReturnPage),
   },
   {
+    path: 'cuotas-grupales',
+    loadComponent: () =>
+      import('./pages/group-lookup/group-lookup.page').then((m) => m.GroupLookupPage),
+  },
+  {
     path: 'verificar-comprobante',
     loadComponent: () =>
       import('./pages/receipt-verification/receipt-verification.page').then(

@@ -1,0 +1,507 @@
+<div class="min-h-screen bg-canvas text-ink">
+  <a href="#payment-content" class="sr-only focus:not-sr-only">Saltar al contenido</a>
+  <header class="bg-night py-6 text-white">
+    <div class="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-4 px-4 sm:px-8">
+      <img
+        src="/brand/logo-web-large.png"
+        alt="Giras Indómito"
+        class="h-10 max-w-full w-auto dark:brightness-0 dark:invert"
+      />
+      <button
+        pButton
+        type="button"
+        severity="secondary"
+        outlined
+        [rounded]="true"
+        class="size-11 shrink-0 p-0! border-white/25! bg-night! text-white! hover:bg-white/15! active:bg-white/25! focus-visible:outline-white!"
+        [attr.aria-label]="theme.label()"
+        [attr.title]="theme.label()"
+        (click)="theme.toggle()"
+      >
+        <span [class]="theme.icon()" aria-hidden="true"></span>
+      </button>
+    </div>
+  </header>
+  <main
+    id="payment-content"
+    class="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-8 sm:px-8"
+    [attr.aria-busy]="busy()"
+  >
+    <div>
+      <p class="text-sm text-muted">Portal de pagos</p>
+      <h1 class="mt-2 text-3xl font-semibold sm:text-4xl">Cuotas grupales del viaje</h1>
+      <p class="mt-3 text-muted">
+        Consulta con el ULID completo del contrato y el código de acceso de la gira. Este portal
+        ejecuta pagos de obligaciones ya pactadas en un contrato previo; no contrata un viaje nuevo
+        ni modifica importes, vencimientos o condiciones contractuales. Este acceso grupal no
+        solicita ni utiliza el RUT de un pasajero.
+      </p>
+    </div>
+    <nav aria-label="Tipo de cuotas" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <a pButton routerLink="/" severity="secondary" outlined class="justify-center">
+        <span class="icon-[tabler--user] size-4" aria-hidden="true"></span>
+        Cuotas individuales
+      </a>
+      <a pButton routerLink="/cuotas-grupales" aria-current="page" class="justify-center">
+        <span class="icon-[tabler--users-group] size-4" aria-hidden="true"></span>
+        Cuotas grupales
+      </a>
+    </nav>
+    @if (account() && !account()?.checkoutEnabled) {
+      <p-message severity="info"
+        >Puedes consultar tus cuotas. El pago en línea aún no está habilitado.</p-message
+      >
+    }
+    @if (retrySeconds()) {
+      <p-message severity="warn" aria-live="off">
+        Podrás volver a intentar en {{ retrySeconds() }} segundos.
+      </p-message>
+    }
+    @if (failed()) {
+      <p-message severity="error"
+        >No fue posible consultar las cuotas. Verifica el contrato y el código de acceso o intenta
+        más tarde. El grupo debe tener su cobranza habilitada por Giras Indómito.</p-message
+      >
+    }
+    @if (!account()) {
+      <p-panel header="Consultar cuotas grupales">
+        <form [formGroup]="form" (ngSubmit)="lookup()" class="flex w-full flex-col gap-5">
+          <p class="text-sm text-muted">
+            Ambos campos son obligatorios. No necesitas solicitar un código por correo.
+          </p>
+          <div class="flex flex-col gap-2">
+            <label for="group-contract-id">ULID del contrato</label>
+            <input
+              pInputText
+              id="group-contract-id"
+              formControlName="contractId"
+              placeholder="01JQZ8N4F6V2K7M9T3X5C8A1BD"
+              autocomplete="off"
+              maxlength="26"
+              aria-describedby="contract-id-help"
+              [attr.aria-invalid]="
+                form.controls.contractId.touched && form.controls.contractId.invalid
+              "
+            />
+            <span id="contract-id-help" class="text-sm text-muted"
+              >Ingresa los 26 caracteres del identificador del contrato. No ingreses un RUT.</span
+            >
+            @if (form.controls.contractId.touched && form.controls.contractId.invalid) {
+              <p-message severity="error">Ingresa un ULID de contrato válido y completo.</p-message>
+            }
+          </div>
+          <div class="flex flex-col gap-2">
+            <label for="trip-code">Código de acceso de la gira</label>
+            <input
+              pInputText
+              id="trip-code"
+              formControlName="tripCode"
+              placeholder="Ejemplo: AB23CD"
+              autocomplete="off"
+              autocapitalize="characters"
+              maxlength="64"
+              aria-describedby="code-help"
+              [attr.aria-invalid]="form.controls.tripCode.touched && form.controls.tripCode.invalid"
+            />
+            <span id="code-help" class="text-sm text-muted"
+              >El código tiene 6 caracteres y se entrega para acceder a la gira.</span
+            >
+            @if (form.controls.tripCode.touched && form.controls.tripCode.invalid) {
+              <p-message severity="error">Ingresa un código de acceso válido.</p-message>
+            }
+          </div>
+          <button
+            pButton
+            type="submit"
+            [loading]="busy()"
+            [disabled]="busy() || retrySeconds() > 0"
+          >
+            Ver cuotas grupales
+          </button>
+        </form>
+      </p-panel>
+    } @else {
+      <div class="flex flex-wrap items-center justify-between gap-4" aria-live="polite">
+        <div>
+          <p class="text-sm text-muted">Saldo grupal pendiente</p>
+          <p class="text-3xl font-semibold">
+            {{ balance() | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}
+          </p>
+        </div>
+        <button
+          pButton
+          severity="secondary"
+          outlined
+          type="button"
+          [disabled]="paymentBusy()"
+          (click)="clear()"
+        >
+          Cerrar consulta
+        </button>
+      </div>
+      @if (account()?.free) {
+        <p-message severity="info">El contrato grupal no tiene cuotas de cobro.</p-message>
+      }
+      @if (!account()?.active) {
+        <p-message severity="warn"
+          >Este contrato grupal está inactivo. Para revisar devoluciones u otros ajustes, contacta a
+          Giras Indómito.</p-message
+        >
+      }
+      @if (account()?.reviewRequired) {
+        <p-message severity="warn"
+          >Hay dinero recibido pendiente de revisión. Los nuevos pagos están bloqueados; contacta a
+          Giras Indómito para resolverlo. No vuelvas a pagar.</p-message
+        >
+      }
+      <p-panel header="Cuotas pendientes">
+        @for (quota of pending(); track quota.number) {
+          <article
+            class="flex flex-wrap items-center justify-between gap-3 border-b border-line py-4"
+          >
+            <div>
+              <h2 class="font-semibold">Cuota {{ quota.number }}</h2>
+              <p class="text-sm text-muted">
+                Vence el {{ quota.dueDate | date: 'dd/MM/yyyy' : 'UTC' }}
+              </p>
+            </div>
+            <p class="font-semibold">
+              {{ quota.outstanding | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}
+            </p>
+          </article>
+        } @empty {
+          <p>No hay cuotas con saldo pendiente.</p>
+        }
+      </p-panel>
+      @if (
+        attempt() ||
+        (account()?.checkoutEnabled &&
+          !account()?.reviewRequired &&
+          account()?.active &&
+          !account()?.free &&
+          pending().length)
+      ) {
+        <p-panel [header]="attempt() ? 'Estado del intento de pago' : 'Pagar la siguiente cuota'">
+          <div class="flex w-full flex-col gap-4" [attr.aria-busy]="paymentBusy()">
+            @if (attempt()?.installmentNumber; as installmentNumber) {
+              <div class="rounded-xl border border-line bg-surface-subtle p-4">
+                <p class="text-sm text-muted">Cuota asociada a este pago</p>
+                <p class="mt-1 text-lg font-semibold">Cuota {{ installmentNumber }}</p>
+              </div>
+            } @else if (!attempt()) {
+              @if (nextInstallment(); as next) {
+                <div class="rounded-xl border border-line bg-surface-subtle p-4">
+                  <p class="text-sm text-muted">Cuota que vas a pagar</p>
+                  <p class="mt-1 text-lg font-semibold">Cuota {{ next.number }}</p>
+                  <p class="mt-1 text-sm text-muted">
+                    {{ next.outstanding | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }} · vence el
+                    {{ next.dueDate | date: 'dd/MM/yyyy' : 'UTC' }}
+                  </p>
+                </div>
+              }
+            }
+            @if (!attempt()) {
+              <p>
+                Se pagará la primera cuota pendiente completa. Para adelantar otra, primero espera
+                la confirmación de esta.
+              </p>
+              <form [formGroup]="checkoutForm" (ngSubmit)="pay()" class="flex flex-col gap-3">
+                <label for="receipt-email">Correo para el comprobante (obligatorio)</label>
+                <input
+                  pInputText
+                  id="receipt-email"
+                  type="email"
+                  autocomplete="email"
+                  maxlength="254"
+                  [formControl]="email"
+                  [attr.aria-invalid]="email.touched && email.invalid"
+                  [attr.aria-describedby]="
+                    email.valid && emailSuggestion()
+                      ? 'receipt-email-suggestion receipt-email-help'
+                      : 'receipt-email-help'
+                  "
+                />
+                @if (email.valid && emailSuggestion(); as suggestion) {
+                  <p-message id="receipt-email-suggestion" severity="warn">
+                    <span class="flex flex-wrap items-center gap-2">
+                      <span
+                        >¿Quisiste decir <strong class="break-all">{{ suggestion }}</strong
+                        >?</span
+                      >
+                      <button pButton type="button" (click)="email.setValue(suggestion)">
+                        Usar sugerencia
+                      </button>
+                    </span>
+                  </p-message>
+                }
+                <p id="receipt-email-help" class="text-sm text-muted">
+                  Este correo se usará para entregar el comprobante interno y la boleta electrónica.
+                  No se usa para iniciar sesión. El comprobante minimiza la identidad del pasajero.
+                </p>
+                @if (email.touched && email.invalid) {
+                  <p-message severity="error">
+                    @if (email.hasError('required')) {
+                      Ingresa el correo donde quieres recibir tus documentos.
+                    } @else if (email.hasError('pattern') && !email.hasError('email')) {
+                      Revisa el dominio de tu correo. Ejemplo: nombre&#64;gmail.com.
+                    } @else {
+                      Ingresa un correo válido.
+                    }
+                  </p-message>
+                }
+                <button pButton type="submit" [loading]="paymentBusy()" [disabled]="paymentBusy()">
+                  Pagar cuota {{ nextInstallment()?.number }} con Khipu
+                </button>
+                <p class="text-xs text-muted">
+                  Este sitio está protegido por reCAPTCHA y se aplican la
+                  <a
+                    class="underline"
+                    href="https://policies.google.com/privacy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >Política de Privacidad</a
+                  >
+                  y los
+                  <a
+                    class="underline"
+                    href="https://policies.google.com/terms"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >Términos de Servicio</a
+                  >
+                  de Google.
+                </p>
+              </form>
+            }
+            @if (attempt(); as current) {
+              <div aria-live="polite" class="flex flex-col gap-3">
+                @switch (current.status) {
+                  @case ('PENDING_PAYMENT') {
+                    <p-message severity="info"
+                      >El pago está pendiente en Khipu. Si ya autorizaste la transferencia, no
+                      vuelvas a pagar mientras verificamos su resultado.</p-message
+                    >
+                  }
+                  @case ('VERIFYING_PROVIDER') {
+                    <p-message severity="info"
+                      >Tu banco autorizó la operación y Khipu todavía la está verificando. No
+                      vuelvas a pagar esta cuota. Puedes cerrar esta página y consultar nuevamente
+                      más tarde; la verificación continuará automáticamente.</p-message
+                    >
+                  }
+                  @case ('CONFIRMED') {
+                    <p-message severity="success"
+                      >Pago confirmado y aplicado al registro. La preparación de documentos, el
+                      correo y el procesamiento del SII continúan por separado. No vuelvas a pagar
+                      esta cuota.</p-message
+                    >
+                  }
+                  @case ('REVIEW_REQUIRED') {
+                    <p-message severity="warn"
+                      >El pago fue recibido y requiere revisión. No vuelvas a pagar esta cuota;
+                      contacta a Giras Indómito.</p-message
+                    >
+                  }
+                  @case ('RECONCILIATION_REQUIRED') {
+                    <p-message severity="warn"
+                      >Estamos verificando este intento. No crees otro pago ni interpretes este
+                      estado como un rechazo.</p-message
+                    >
+                  }
+                  @case ('PROVIDER_REVIEW_REQUIRED') {
+                    <p-message severity="warn"
+                      >No pudimos confirmar de forma concluyente el resultado con Khipu. No intentes
+                      pagar nuevamente esta cuota; el equipo de Giras Indómito debe
+                      revisarla.</p-message
+                    >
+                  }
+                  @case ('UNPAID_FINAL') {
+                    <p-message severity="info"
+                      >El intento finalizó sin registrar un pago.</p-message
+                    >
+                  }
+                  @case ('REVERSED') {
+                    <p-message severity="warn"
+                      >El proveedor revirtió este pago. Contacta a Giras Indómito antes de volver a
+                      pagar.</p-message
+                    >
+                  }
+                }
+                @if (current.lastCheckedAt) {
+                  <p class="text-sm text-muted">
+                    Última verificación con Khipu:
+                    {{ current.lastCheckedAt | date: 'dd/MM/yyyy HH:mm:ss' }}.
+                  </p>
+                }
+                @if (current.status === 'CONFIRMED' && !current.receiptReady) {
+                  <p-message severity="info"
+                    >Estamos preparando el comprobante interno. El pago ya está confirmado y este
+                    proceso no generará otro cobro.</p-message
+                  >
+                }
+                @if (current.status === 'CONFIRMED' && current.receiptReady) {
+                  <p-message severity="success">El comprobante interno está disponible.</p-message>
+                  @switch (current.receiptDeliveryStatus) {
+                    @case ('SMTP_ACCEPTED') {
+                      <p-message severity="success"
+                        >El servidor SMTP aceptó el correo para entrega. Esto no garantiza que haya
+                        llegado a la bandeja del destinatario.</p-message
+                      >
+                    }
+                    @case ('PENDING') {
+                      <p-message severity="info"
+                        >El envío del comprobante está pendiente.</p-message
+                      >
+                    }
+                    @case ('FAILED_RETRYING') {
+                      <p-message severity="warn"
+                        >El envío del comprobante falló y permanece disponible para recuperación. No
+                        vuelvas a pagar.</p-message
+                      >
+                    }
+                    @case ('FAILED') {
+                      <p-message severity="warn"
+                        >El envío del comprobante falló. El documento y el pago se conservaron, y
+                        puedes solicitar una copia desde esta consulta.</p-message
+                      >
+                    }
+                    @case ('UNKNOWN') {
+                      <p-message severity="warn"
+                        >No pudimos acreditar el estado del correo. El pago sigue confirmado y el
+                        comprobante permanece disponible.</p-message
+                      >
+                    }
+                  }
+                  <p class="text-sm text-muted">
+                    Si necesitas otra copia, contacta a Giras Indómito con el identificador del
+                    intento.
+                  </p>
+                }
+                @if (current.status === 'CONFIRMED') {
+                  @switch (current.taxDocumentStatus) {
+                    @case ('PREPARING') {
+                      <p-message severity="info"
+                        >La boleta electrónica está en preparación. El pago ya confirmado no se
+                        revertirá por esta espera.</p-message
+                      >
+                    }
+                    @case ('SUBMITTED') {
+                      <p-message severity="info"
+                        >La boleta fue emitida por Indómito y enviada al SII. Su aceptación aún está
+                        pendiente.</p-message
+                      >
+                    }
+                    @case ('ACCEPTED') {
+                      <p-message severity="success"
+                        >El SII informó la boleta como aceptada.</p-message
+                      >
+                    }
+                    @case ('ACCEPTED_WITH_REPAIRS') {
+                      <p-message severity="warn"
+                        >El SII aceptó la boleta con reparos. Indómito debe revisar la observación;
+                        no vuelvas a pagar.</p-message
+                      >
+                    }
+                    @case ('REJECTED') {
+                      <p-message severity="warn"
+                        >El SII rechazó la boleta. El pago sigue confirmado y la regularización
+                        tributaria está pendiente.</p-message
+                      >
+                    }
+                    @case ('REISSUE_PENDING') {
+                      <p-message severity="warn"
+                        >La boleta rechazada tiene una reemisión en curso. El documento original se
+                        conserva para trazabilidad.</p-message
+                      >
+                    }
+                    @case ('UNKNOWN') {
+                      <p-message severity="warn"
+                        >No pudimos acreditar el estado tributario. El pago sigue confirmado y
+                        requiere revisión.</p-message
+                      >
+                    }
+                  }
+                  @if (current.taxDocumentDeliveryStatus === 'SMTP_ACCEPTED') {
+                    <p-message severity="success"
+                      >El servidor SMTP aceptó el correo de la boleta para entrega; la recepción en
+                      bandeja no está garantizada.</p-message
+                    >
+                  }
+                  @if (current.taxDocumentDeliveryStatus === 'DOCUMENT_READY_NO_RECIPIENT') {
+                    <p-message severity="info"
+                      >La boleta está preparada, pero no se registró un destinatario de
+                      correo.</p-message
+                    >
+                  }
+                  @if (
+                    current.taxDocumentDeliveryStatus === 'FAILED' ||
+                    current.taxDocumentDeliveryStatus === 'FAILED_RETRYING'
+                  ) {
+                    <p-message severity="warn"
+                      >La entrega de la boleta por correo falló. El documento permanece registrado
+                      para recuperación y no se generará otro cobro.</p-message
+                    >
+                  }
+                }
+                @if (fallbackCheckoutUrl(); as url) {
+                  <a pButton [href]="url" target="_blank" rel="noopener noreferrer"
+                    >Continuar a Khipu</a
+                  >
+                }
+                @if (current.status === 'UNPAID_FINAL') {
+                  <button
+                    pButton
+                    type="button"
+                    [loading]="paymentBusy()"
+                    [disabled]="paymentBusy()"
+                    (click)="retryAfterUnpaid()"
+                  >
+                    Intentar pagar nuevamente
+                  </button>
+                }
+                <button
+                  pButton
+                  type="button"
+                  severity="secondary"
+                  outlined
+                  [loading]="paymentBusy()"
+                  [disabled]="paymentBusy()"
+                  (click)="refreshAttempt()"
+                >
+                  Consultar estado
+                </button>
+              </div>
+            }
+            @if (paymentError()) {
+              <p-message severity="error">{{ paymentError() }}</p-message>
+            }
+          </div>
+        </p-panel>
+      }
+      <p-panel header="Cuotas pagadas">
+        @for (quota of paid(); track quota.number) {
+          <article
+            class="flex flex-wrap items-center justify-between gap-3 border-b border-line py-4"
+          >
+            <h2 class="font-semibold">Cuota {{ quota.number }}</h2>
+            <p>{{ quota.paid | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }} · Pagada</p>
+          </article>
+        } @empty {
+          <p>No hay cuotas pagadas registradas.</p>
+        }
+      </p-panel>
+      @if (adjusted().length) {
+        <p-panel header="Cuotas regularizadas">
+          <p class="text-sm text-muted">
+            Estas cuotas no tienen saldo pendiente por ajustes registrados. No representan
+            necesariamente un pago recibido.
+          </p>
+          @for (quota of adjusted(); track quota.number) {
+            <p class="mt-3">Cuota {{ quota.number }} · Sin saldo pendiente</p>
+          }
+        </p-panel>
+      }
+    }
+    <app-legal-footer />
+  </main>
+</div>

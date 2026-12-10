@@ -13,6 +13,7 @@ describe('PAYMENT_PORTAL_ROUTES', () => {
     expect(publicPaths).toContain('informacion-legal');
     expect(publicPaths).toContain('privacidad');
     expect(publicPaths).toContain('retorno');
+    expect(publicPaths).toContain('cuotas-grupales');
     expect(publicPaths).not.toContain('administracion');
   });
 
@@ -21,6 +22,7 @@ describe('PAYMENT_PORTAL_ROUTES', () => {
 
     expect(publicPaths).toContain('informacion-legal');
     expect(publicPaths).toContain('privacidad');
+    expect(publicPaths).toContain('cuotas-grupales');
     expect(publicPaths).not.toContain('pruebas-khipu');
   });
 });

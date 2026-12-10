@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ButtonDirective } from 'primeng/button';
@@ -35,6 +36,7 @@ import {
     CurrencyPipe,
     DatePipe,
     ReactiveFormsModule,
+    RouterLink,
     ButtonDirective,
     InputText,
     Panel,
@@ -62,7 +64,12 @@ export class LookupPage {
   protected readonly fallbackCheckoutUrl = signal<string | null>(null);
   protected readonly email = new FormControl('', {
     nonNullable: true,
-    validators: [Validators.required, Validators.email, Validators.maxLength(254), Validators.pattern(/^[^@]+@[^@]+\.[^@]+$/)],
+    validators: [
+      Validators.required,
+      Validators.email,
+      Validators.maxLength(254),
+      Validators.pattern(/^[^@]+@[^@]+\.[^@]+$/),
+    ],
   });
   private readonly enteredEmail = toSignal(this.email.valueChanges, { initialValue: '' });
   protected readonly emailSuggestion = computed(() => receiptEmailSuggestion(this.enteredEmail()));
@@ -91,17 +98,20 @@ export class LookupPage {
   protected readonly retrySeconds = signal(0);
 
   private handleLookupError(error: unknown): void {
-    const seconds = error instanceof HttpErrorResponse && error.status === 429
-      ? error.error?.retryAfterSeconds
-      : undefined;
+    const seconds =
+      error instanceof HttpErrorResponse && error.status === 429
+        ? error.error?.retryAfterSeconds
+        : undefined;
     if (typeof seconds === 'number' && Number.isInteger(seconds) && seconds > 0 && seconds <= 300) {
       const deadline = Date.now() + seconds * 1000;
       this.retrySeconds.set(seconds);
-      timer(0, 1000).pipe(
-        map(() => Math.max(0, Math.ceil((deadline - Date.now()) / 1000))),
-        takeWhile((remaining) => remaining > 0, true),
-        takeUntilDestroyed(this.destroyRef),
-      ).subscribe(this.retrySeconds.set);
+      timer(0, 1000)
+        .pipe(
+          map(() => Math.max(0, Math.ceil((deadline - Date.now()) / 1000))),
+          takeWhile((remaining) => remaining > 0, true),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe(this.retrySeconds.set);
     } else {
       this.failed.set(true);
     }

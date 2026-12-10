@@ -57,7 +57,14 @@ describe('LookupPage', () => {
       imports: [LookupPage],
       providers: [
         { provide: PublicPayments, useValue: api },
-        { provide: ThemeService, useValue: { label: () => 'Cambiar tema', icon: () => 'icon-[tabler--moon]', toggle: vi.fn() } },
+        {
+          provide: ThemeService,
+          useValue: {
+            label: () => 'Cambiar tema',
+            icon: () => 'icon-[tabler--moon]',
+            toggle: vi.fn(),
+          },
+        },
         { provide: RecaptchaService, useValue: recaptcha },
         provideRouter([]),
       ],
@@ -342,6 +349,9 @@ describe('LookupPage', () => {
     const fixture = await mount();
     const root = fixture.nativeElement as HTMLElement;
     expect(api.lookup).not.toHaveBeenCalled();
+    expect(root.textContent).toContain('Cuotas individuales');
+    expect(root.textContent).toContain('Cuotas grupales');
+    expect(root.querySelector('#group-contract-id')).toBeNull();
     input(root, '#passenger-rut', '12.345.678-5');
     input(root, '#trip-code', 'AB23CD');
     submit(root);

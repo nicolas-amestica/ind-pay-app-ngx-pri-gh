@@ -2,7 +2,11 @@
   <a href="#payment-content" class="sr-only focus:not-sr-only">Saltar al contenido</a>
   <header class="bg-night py-6 text-white">
     <div class="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-4 px-4 sm:px-8">
-      <img src="/brand/logo-web-large.png" alt="Giras Indómito" class="h-10 max-w-full w-auto dark:brightness-0 dark:invert" />
+      <img
+        src="/brand/logo-web-large.png"
+        alt="Giras Indómito"
+        class="h-10 max-w-full w-auto dark:brightness-0 dark:invert"
+      />
       <button
         pButton
         type="button"
@@ -33,6 +37,16 @@
         maestro es exclusivo de administración.
       </p>
     </div>
+    <nav aria-label="Tipo de cuotas" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <a pButton routerLink="/" aria-current="page" class="justify-center">
+        <span class="icon-[tabler--user] size-4" aria-hidden="true"></span>
+        Cuotas individuales
+      </a>
+      <a pButton routerLink="/cuotas-grupales" severity="secondary" outlined class="justify-center">
+        <span class="icon-[tabler--users-group] size-4" aria-hidden="true"></span>
+        Cuotas grupales
+      </a>
+    </nav>
     @if (account() && !account()?.checkoutEnabled) {
       <p-message severity="info"
         >Puedes consultar tus cuotas. El pago en línea aún no está habilitado.</p-message
@@ -96,7 +110,14 @@
               <p-message severity="error">Ingresa un código de acceso válido.</p-message>
             }
           </div>
-          <button pButton type="submit" [loading]="busy()" [disabled]="busy() || retrySeconds() > 0">Ver cuotas</button>
+          <button
+            pButton
+            type="submit"
+            [loading]="busy()"
+            [disabled]="busy() || retrySeconds() > 0"
+          >
+            Ver cuotas
+          </button>
         </form>
       </p-panel>
       @if (masterAccounts().length) {
@@ -216,14 +237,19 @@
                   maxlength="254"
                   [formControl]="email"
                   [attr.aria-invalid]="email.touched && email.invalid"
-                  [attr.aria-describedby]="email.valid && emailSuggestion()
-                    ? 'receipt-email-suggestion receipt-email-help'
-                    : 'receipt-email-help'"
+                  [attr.aria-describedby]="
+                    email.valid && emailSuggestion()
+                      ? 'receipt-email-suggestion receipt-email-help'
+                      : 'receipt-email-help'
+                  "
                 />
                 @if (email.valid && emailSuggestion(); as suggestion) {
                   <p-message id="receipt-email-suggestion" severity="warn">
                     <span class="flex flex-wrap items-center gap-2">
-                      <span>¿Quisiste decir <strong class="break-all">{{ suggestion }}</strong>?</span>
+                      <span
+                        >¿Quisiste decir <strong class="break-all">{{ suggestion }}</strong
+                        >?</span
+                      >
                       <button pButton type="button" (click)="email.setValue(suggestion)">
                         Usar sugerencia
                       </button>
