@@ -3,7 +3,7 @@
  */
 export const environment = {
   production: false,
-  version: 'v0.27.2',
+  version: 'v0.28.0',
   apiUrl: 'https://api.dev.girasindomito.cl',
   stage: 'dev',
 };
